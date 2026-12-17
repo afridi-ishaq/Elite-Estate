@@ -1,4 +1,4 @@
-
+import Link from "next/link";
 import Container from "@/components/Container";
 import { getLeadById } from "@/lib/lead-service";
 import { notFound } from "next/navigation";
@@ -6,6 +6,7 @@ import LeadStatusSelect from "@/components/LeadStatusSelect";
 import LeadNotes from "@/components/LeadNotes";
 import { SOURCE_LABELS, STATUS_LABELS } from "@/lib/lead-constants";
 import AnalyzeButton from "@/components/AnalyzeButton";
+import FollowUpManager from "@/components/FollowUpManager";
 
 import {
   User,
@@ -101,13 +102,13 @@ export default async function LeadDetailsPage({ params }) {
               </p>
             </div>
 
-            <a
+            <Link
               href="/admin/leads"
               className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0F4C5C] hover:text-[#0F4C5C]"
             >
               <ArrowLeft size={17} />
               Back to Leads
-            </a>
+            </Link>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
@@ -242,6 +243,11 @@ export default async function LeadDetailsPage({ params }) {
                       leadId={lead.id}
                       initialNotes={lead.notes}
                     />
+
+                    <FollowUpManager
+  leadId={lead.id}
+  initialFollowUps={lead.followUps}
+/>
                   </section>
 
                 </div>

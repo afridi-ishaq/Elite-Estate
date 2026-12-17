@@ -8,14 +8,19 @@ export async function getLeads() {
   });
 }
 
+
+
 export async function getLeadById(id) {
   return await prisma.lead.findUnique({
     where: { id },
     include: {
       activities: { orderBy: { createdAt: "desc" } },
+      followUps: { orderBy: { dueAt: "desc" } },
     },
   });
 }
+
+
 
 export async function createLead(data) {
   const numericBudget =
