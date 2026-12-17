@@ -1,9 +1,11 @@
+
 import { getSettings } from "@/lib/settings-service";
 
 const API_VERSION = process.env.WHATSAPP_API_VERSION || "v21.0";
 
 async function getConfig() {
   let s = null;
+
   try {
     s = await getSettings();
   } catch (err) {
@@ -13,19 +15,14 @@ async function getConfig() {
   return {
     token: s?.whatsappToken || process.env.WHATSAPP_TOKEN,
     phoneId: s?.whatsappPhoneId || process.env.WHATSAPP_PHONE_ID,
-    to: String(s?.whatsappNumber || process.env.WHATSAPP_NUMBER || "").replace(/\D/g, ""),
+    to: String(
+      s?.whatsappNumber || process.env.WHATSAPP_NUMBER || ""
+    ).replace(/\D/g, ""),
   };
 }
 
-async function postMessage(cfg, payload) {
+async function postMessage(cfg, recipient, payload) {
   const url = `https://graph.facebook.com/${API_VERSION}/${cfg.phoneId}/messages`;
-
-  console.log("[WA TEST] Starting request:", {
-    apiVersion: API_VERSION,
-    phoneId: cfg.phoneId,
-    recipient: cfg.to,
-    hasToken: Boolean(cfg.token),
-  });
 
   const res = await fetch(url, {
     method: "POST",
@@ -35,7 +32,7 @@ async function postMessage(cfg, payload) {
     },
     body: JSON.stringify({
       messaging_product: "whatsapp",
-      to: cfg.to,
+      to: recipient,
       ...payload,
     }),
   });
@@ -49,9 +46,6 @@ async function postMessage(cfg, payload) {
     data = { rawResponse: responseText };
   }
 
-  console.log("[WA TEST] Meta HTTP status:", res.status);
-  console.log("[WA TEST] Meta response:", JSON.stringify(data));
-
   if (!res.ok) {
     throw new Error(
       `WhatsApp error ${res.status}: ${JSON.stringify(data)}`
@@ -61,26 +55,49 @@ async function postMessage(cfg, payload) {
   return data;
 }
 
-function assertConfigured(cfg) {
-  if (!cfg.token || !cfg.phoneId || !cfg.to) {
+function assertBaseConfig(cfg) {
+  if (!cfg.token || !cfg.phoneId) {
     throw new Error(
-      "WhatsApp is not configured. Fill in the number, Phone ID and token in Settings."
+      "WhatsApp is not configured. Fill in the Phone ID and token in Settings."
+    );
+  }
+}
+
+function assertConfigured(cfg) {
+  assertBaseConfig(cfg);
+
+  if (!cfg.to) {
+    throw new Error(
+      "WhatsApp is not configured. Fill in the WhatsApp number in Settings."
     );
   }
 }
 
 function formatBudget(budget) {
   if (!budget) return "Not given";
-  if (budget >= 10000000) return `${(budget / 10000000).toFixed(2).replace(/\.00$/, "")} Crore`;
-  if (budget >= 100000) return `${(budget / 100000).toFixed(1).replace(/\.0$/, "")} Lakh`;
+
+  if (budget >= 10000000) {
+    return `${(budget / 10000000).toFixed(2).replace(/\.00$/, "")} Crore`;
+  }
+
+  if (budget >= 100000) {
+    return `${(budget / 100000).toFixed(1).replace(/\.0$/, "")} Lakh`;
+  }
+
   return String(budget);
 }
+
+const clean = (v) =>
+  String(v ?? "")
+    .replace(/[\n\t\r]+/g, " ")
+    .replace(/ {2,}/g, " ")
+    .trim() || "N/A";
 
 export async function sendTestMessage() {
   const cfg = await getConfig();
   assertConfigured(cfg);
 
-  return await postMessage(cfg, {
+  return await postMessage(cfg, cfg.to, {
     type: "template",
     template: {
       name: "hello_world",
@@ -91,8 +108,6 @@ export async function sendTestMessage() {
   });
 }
 
-const clean = (v) =>
-  String(v ?? "").replace(/[\n\t\r]+/g, " ").replace(/ {2,}/g, " ").trim() || "N/A";
 export async function sendHotLeadAlert(lead) {
   const cfg = await getConfig();
   assertConfigured(cfg);
@@ -100,13 +115,14 @@ export async function sendHotLeadAlert(lead) {
   const budget = lead.budgetRange || formatBudget(lead.budget);
   const templateName = process.env.WHATSAPP_TEMPLATE_NAME;
 
-  // Template mode: works outside the 24-hour window
   if (templateName) {
-    return await postMessage(cfg, {
+    return await postMessage(cfg, cfg.to, {
       type: "template",
       template: {
         name: templateName,
-        language: { code: process.env.WHATSAPP_TEMPLATE_LANG || "en" },
+        language: {
+          code: process.env.WHATSAPP_TEMPLATE_LANG || "en",
+        },
         components: [
           {
             type: "body",
@@ -122,7 +138,6 @@ export async function sendHotLeadAlert(lead) {
     });
   }
 
-  // Text mode
   const body = [
     "🔥 HOT LEAD",
     "",
@@ -137,5 +152,72 @@ export async function sendHotLeadAlert(lead) {
     `Next step: ${lead.aiRecommendation}`,
   ].join("\n");
 
-  return await postMessage(cfg, { type: "text", text: { body } });
+  return await postMessage(cfg, cfg.to, {
+    type: "text",
+    text: { body },
+  });
+}
+
+export async function sendFollowUpReminder(followUp) {
+  const cfg = await getConfig();
+  assertBaseConfig(cfg);
+
+  const agent = followUp.agent;
+  const recipient = String(agent?.phone || "").replace(/\D/g, "");
+
+  if (!agent) {
+    throw new Error("This follow-up has no assigned agent.");
+  }
+
+  if (!recipient || !/^\d{8,15}$/.test(recipient)) {
+    throw new Error(
+      `Agent ${agent.name || ""} does not have a valid international WhatsApp number.`
+    );
+  }
+
+  if (!followUp.lead) {
+    throw new Error("Customer information is missing from this follow-up.");
+  }
+
+  const dueAt = new Date(followUp.dueAt);
+
+  if (Number.isNaN(dueAt.getTime())) {
+    throw new Error("The follow-up has an invalid meeting date or time.");
+  }
+
+  const date = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Karachi",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(dueAt);
+
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Karachi",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(dueAt);
+
+  return await postMessage(cfg, recipient, {
+    type: "template",
+    template: {
+      name: "followup_meeting_reminder",
+      language: {
+        code: "en_US",
+      },
+      components: [
+        {
+          type: "body",
+          parameters: [
+            { type: "text", text: clean(agent.name) },
+            { type: "text", text: clean(followUp.lead.name) },
+            { type: "text", text: clean(followUp.title) },
+            { type: "text", text: date },
+            { type: "text", text: time },
+          ],
+        },
+      ],
+    },
+  });
 }
