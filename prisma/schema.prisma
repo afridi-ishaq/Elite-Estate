@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -75,6 +76,7 @@ model Agent {
   listings   Int?
 
   properties Property[]
+  followUps  FollowUp[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -177,6 +179,13 @@ enum FollowUpStatus {
   CANCELLED
 }
 
+enum FollowUpReminderStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
 model FollowUp {
   id String @id @default(cuid())
 
@@ -189,9 +198,22 @@ model FollowUp {
   leadId String
   lead   Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
 
+  agentId String?
+  agent   Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  // WhatsApp reminder tracking
+  reminderStatus    FollowUpReminderStatus @default(PENDING)
+  reminderSentAt    DateTime?
+  reminderMessageId String?
+  reminderError     String?
+  reminderAttempts  Int                    @default(0)
+  reminderClaimedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([leadId, dueAt])
   @@index([status, dueAt])
+  @@index([agentId])
+  @@index([reminderStatus, dueAt])
 }

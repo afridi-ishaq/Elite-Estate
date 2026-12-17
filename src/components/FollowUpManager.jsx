@@ -28,7 +28,9 @@ const statusStyles = {
   CANCELLED: "bg-gray-100 text-gray-600",
 };
 
-export default function FollowUpManager({ leadId, initialFollowUps = [] }) {
+export default function FollowUpManager({ leadId,
+  initialFollowUps = [],
+  agents = [], }) {
   const [followUps, setFollowUps] = useState(initialFollowUps);
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
@@ -36,6 +38,7 @@ export default function FollowUpManager({ leadId, initialFollowUps = [] }) {
     title: "",
     dueAt: "",
     notes: "",
+    agentId: "",
   });
 
   const handleChange = (e) => {
@@ -58,6 +61,7 @@ export default function FollowUpManager({ leadId, initialFollowUps = [] }) {
           title: form.title.trim(),
           notes: form.notes.trim(),
           dueAt: new Date(form.dueAt).toISOString(),
+           agentId: form.agentId || null,
         }),
       });
 
@@ -143,6 +147,11 @@ export default function FollowUpManager({ leadId, initialFollowUps = [] }) {
               Due: {formatDate(item.dueAt)}
             </p>
 
+            <p className="mt-2 text-sm text-gray-600">
+  Assigned agent: {item.agent?.name || "Unassigned"}
+  {item.agent?.phone ? ` · ${item.agent.phone}` : ""}
+</p>
+
             {item.notes && (
               <p className="mt-2 whitespace-pre-wrap text-sm text-gray-600">
                 {item.notes}
@@ -226,6 +235,27 @@ export default function FollowUpManager({ leadId, initialFollowUps = [] }) {
             className={inputClass}
           />
         </div>
+
+        <div>
+  <label className="mb-1.5 block text-sm font-medium text-gray-700">
+    Assigned Agent
+  </label>
+
+  <select
+    name="agentId"
+    value={form.agentId}
+    onChange={handleChange}
+    className={inputClass}
+  >
+    <option value="">Unassigned</option>
+
+    {agents.map((agent) => (
+      <option key={agent.id} value={agent.id}>
+        {agent.name} {agent.phone ? `(${agent.phone})` : "(No phone number)"}
+      </option>
+    ))}
+  </select>
+</div>
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-gray-700">

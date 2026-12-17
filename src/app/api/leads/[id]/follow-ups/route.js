@@ -38,6 +38,8 @@ export async function POST(request, { params }) {
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const notes = typeof body.notes === "string" ? body.notes.trim() : "";
     const dueAt = new Date(body.dueAt);
+    const agentId =
+      typeof body.agentId === "string" ? body.agentId.trim() : "";
 
     if (!title || title.length > 150) {
       return NextResponse.json(
@@ -65,6 +67,7 @@ export async function POST(request, { params }) {
       title,
       notes,
       dueAt,
+      agentId,
     });
 
     if (!followUp) {
@@ -79,6 +82,13 @@ export async function POST(request, { params }) {
 
     return NextResponse.json(followUp, { status: 201 });
   } catch (error) {
+    if (error.message === "Selected agent not found") {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 400 }
+      );
+    }
+
     console.error("[FOLLOW-UPS POST]", error);
     return NextResponse.json(
       { error: "Failed to create follow-up" },

@@ -7,6 +7,7 @@ import LeadNotes from "@/components/LeadNotes";
 import { SOURCE_LABELS, STATUS_LABELS } from "@/lib/lead-constants";
 import AnalyzeButton from "@/components/AnalyzeButton";
 import FollowUpManager from "@/components/FollowUpManager";
+import { getAgents } from "@/lib/agent-service";
 
 import {
   User,
@@ -70,7 +71,10 @@ function SectionHeading({ icon: Icon, title, description }) {
 
 export default async function LeadDetailsPage({ params }) {
   const { id } = await params;
-  const lead = await getLeadById(id);
+  const [lead, agents] = await Promise.all([
+  getLeadById(id),
+  getAgents(),
+]);
 
   if (!lead) notFound();
 
@@ -247,6 +251,11 @@ export default async function LeadDetailsPage({ params }) {
                     <FollowUpManager
   leadId={lead.id}
   initialFollowUps={lead.followUps}
+  agents={agents.map((agent) => ({
+    id: agent.id,
+    name: agent.name,
+    phone: agent.phone,
+  }))}
 />
                   </section>
 
