@@ -1,4 +1,4 @@
-export const dynamic = "force-dynamic";
+
 import Link from "next/link";
 import {
   Users,
@@ -10,6 +10,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { getAgents } from "@/lib/agent-service";
+export const dynamic = "force-dynamic";
 
 export default async function AdminAgentsPage() {
   const agents = await getAgents();

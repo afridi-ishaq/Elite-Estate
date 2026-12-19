@@ -6,6 +6,7 @@ import WhyChooseUs from "@/components/WhyChooseUs";
 import Testimonials from "@/components/Testimonials";
 import AIAssistant from "@/components/AIAssistant";
 import { getFeaturedProperties } from "@/lib/property-service";
+export const dynamic = "force-dynamic";
 
 
 export const metadata = {
