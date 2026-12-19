@@ -14,8 +14,21 @@ export async function getLeadById(id) {
   return await prisma.lead.findUnique({
     where: { id },
     include: {
-      activities: { orderBy: { createdAt: "desc" } },
-      followUps: { orderBy: { dueAt: "desc" } },
+      activities: {
+        orderBy: { createdAt: "desc" },
+      },
+      followUps: {
+        orderBy: { dueAt: "desc" },
+        include: {
+          agent: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+            },
+          },
+        },
+      },
     },
   });
 }
