@@ -72,7 +72,12 @@ export default function FollowUpManager({ leadId,
       }
 
       setFollowUps((current) => [...current, data]);
-      setForm({ title: "", dueAt: "", notes: "" });
+      setForm({
+  title: "",
+  dueAt: "",
+  notes: "",
+  agentId: "",
+});
     } catch (error) {
       console.error(error);
       alert(error.message || "Could not schedule follow-up.");
