@@ -86,3 +86,31 @@ export async function updateFollowUpStatus(id, status) {
     },
   });
 }
+
+
+export async function getAllFollowUps() {
+  return prisma.followUp.findMany({
+    include: {
+      lead: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          city: true,
+          budget: true,
+          propertyType: true,
+        },
+      },
+      agent: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+        },
+      },
+    },
+    orderBy: {
+      dueAt: "asc",
+    },
+  });
+}

@@ -10,6 +10,7 @@ import {
   Building2,
   Users,
   UserCheck,
+  ClipboardList,
   Settings,
   Globe,
 } from "lucide-react";
@@ -19,6 +20,7 @@ const LINKS = [
   { href: "/admin/properties", label: "Properties", icon: Building2 },
   { href: "/admin/leads", label: "Leads", icon: Users },
   { href: "/admin/agents", label: "Agents", icon: UserCheck },
+  { href: "/admin/follow-ups", label: "Follow-ups", icon: ClipboardList },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

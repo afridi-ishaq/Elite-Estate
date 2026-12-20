@@ -7,6 +7,7 @@ import {
   HiOutlineOfficeBuilding,
   HiOutlineUserGroup,
   HiOutlineUsers,
+  HiOutlineClipboardList,
   HiOutlineCog,
 } from "react-icons/hi";
 import { ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
@@ -80,6 +81,16 @@ export default function AdminSidebar() {
                 <HiOutlineUsers size={22} className="shrink-0" />
                 {!isCollapsed && <span className="truncate">Agents</span>}
               </Link>
+              <Link
+  href="/admin/follow-ups"
+  title="Follow-ups"
+  className={`flex items-center gap-3 p-3 rounded-xl hover:bg-white/10 ${
+    isCollapsed ? "justify-center" : ""
+  }`}
+>
+  <HiOutlineClipboardList size={22} className="shrink-0" />
+  {!isCollapsed && <span className="truncate">Follow-ups</span>}
+</Link>
 
                             <Link
                 href="/admin/settings"
