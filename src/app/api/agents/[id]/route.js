@@ -31,6 +31,8 @@ export async function PUT(request, { params }) {
         title: body.title || null,
         bio: body.bio || null,
         image: body.image || null,
+        city: body.city?.trim() || null,
+isAvailable: body.isAvailable !== false,
         experience:
           body.experience !== "" && body.experience != null
             ? Number(body.experience)

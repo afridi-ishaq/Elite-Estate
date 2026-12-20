@@ -26,11 +26,19 @@ export async function POST(request) {
         name: String(body.name).trim(),
         email: String(body.email).trim(),
         phone: body.phone || null,
-        title: body.title || null,
-        bio: body.bio || null,
-        image: body.image || null,
-        experience: body.experience ? Number(body.experience) : null,
-        listings: body.listings ? Number(body.listings) : null,
+title: body.title || null,
+bio: body.bio || null,
+image: body.image || null,
+city: body.city?.trim() || null,
+isAvailable: body.isAvailable !== false,
+experience:
+  body.experience !== "" && body.experience != null
+    ? Number(body.experience)
+    : null,
+listings:
+  body.listings !== "" && body.listings != null
+    ? Number(body.listings)
+    : null,
       },
     });
 

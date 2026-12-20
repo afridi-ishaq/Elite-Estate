@@ -18,6 +18,7 @@ import {
   Save,
   Loader2,
   UserPlus,
+  MapPin,
 } from "lucide-react";
 
 const inputClass =
@@ -48,7 +49,9 @@ export default function NewAgentPage() {
     bio: "",
     image: "",
     experience: "",
-    listings: "",
+listings: "",
+city: "",
+isAvailable: true,
   });
 
   function handleChange(e) {
@@ -164,7 +167,7 @@ export default function NewAgentPage() {
                     Personal Information
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Enter the agent's basic contact details.
+                    Enter the agent&apos;s basic contact details.
                   </p>
                 </div>
               </div>
@@ -268,6 +271,43 @@ export default function NewAgentPage() {
                     className={inputClass}
                   />
                 </FormField>
+
+                <FormField label="Operating City" icon={MapPin}>
+  <input
+    name="city"
+    type="text"
+    placeholder="e.g. Islamabad, Lahore, Peshawar"
+    value={form.city}
+    onChange={handleChange}
+    disabled={loading}
+    className={inputClass}
+  />
+</FormField>
+
+<div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
+  <div>
+    <p className="text-sm font-semibold text-slate-800">
+      Available for Lead Assignment
+    </p>
+    <p className="mt-1 text-xs text-slate-500">
+      Allow this agent to receive automatically assigned leads.
+    </p>
+  </div>
+
+  <input
+    type="checkbox"
+    name="isAvailable"
+    checked={form.isAvailable}
+    onChange={(e) =>
+      setForm((prev) => ({
+        ...prev,
+        isAvailable: e.target.checked,
+      }))
+    }
+    disabled={loading}
+    className="h-5 w-5 cursor-pointer accent-[#0F4C5C]"
+  />
+</div>
 
               </div>
             </section>

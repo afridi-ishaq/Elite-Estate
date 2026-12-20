@@ -2,6 +2,13 @@ import { prisma } from "@/lib/prisma";
 import { scoreLead } from "@/lib/ai-service";
 import { sendHotLeadAlert } from "@/lib/whatsapp-service";
 
+const ACTIVE_LEAD_STATUSES = [
+  "NEW",
+  "CONTACTED",
+  "INTERESTED",
+  "VISIT_SCHEDULED",
+];
+
 export async function getLeads() {
   return await prisma.lead.findMany({
     orderBy: { createdAt: "desc" },
@@ -43,32 +50,105 @@ export async function createLead(data) {
       ? null
       : Number(data.budget);
 
-  return await prisma.lead.create({
-    data: {
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      message: data.message || null,
-      city: data.city || null,
+  const source = data.source || "WEBSITE";
 
-      budget: Number.isFinite(numericBudget)
-        ? numericBudget
-        : null,
-
-      budgetRange: data.budgetRange || null,
-
-      propertyType: data.propertyType || null,
-      source: data.source || "WEBSITE",
-      facebookLeadId: data.facebookLeadId || null,
-
-      activities: {
-        create: {
-          type: "CREATED",
-          note: `Lead created via ${data.source || "WEBSITE"}`,
+  const lead = await prisma.$transaction(async (tx) => {
+    // Find all agents currently available for automatic assignment.
+    const agents = await tx.agent.findMany({
+      where: {
+        isAvailable: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        city: true,
+        _count: {
+          select: {
+            assignedLeads: {
+              where: {
+                status: {
+                  in: ACTIVE_LEAD_STATUSES,
+                },
+              },
+            },
+          },
         },
       },
-    },
+    });
+
+    // Prefer agents operating in the lead's city.
+    const leadCity = String(data.city || "")
+      .trim()
+      .toLowerCase();
+
+    const matchingAgents = leadCity
+      ? agents.filter(
+          (agent) =>
+            agent.city?.trim().toLowerCase() === leadCity
+        )
+      : [];
+
+    // Fall back to all available agents if no city matches.
+    const candidates =
+      matchingAgents.length > 0 ? matchingAgents : agents;
+
+    // Choose the agent with the lowest active workload.
+    candidates.sort(
+      (a, b) =>
+        a._count.assignedLeads - b._count.assignedLeads ||
+        a.name.localeCompare(b.name)
+    );
+
+    const selectedAgent = candidates[0] || null;
+
+    // Create lead and assignment history atomically.
+    return await tx.lead.create({
+      data: {
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        message: data.message || null,
+        city: data.city || null,
+
+        budget: Number.isFinite(numericBudget)
+          ? numericBudget
+          : null,
+
+        budgetRange: data.budgetRange || null,
+        propertyType: data.propertyType || null,
+        source,
+        facebookLeadId: data.facebookLeadId || null,
+
+        assignedAgentId: selectedAgent?.id || null,
+
+        activities: {
+          create: {
+            type: "CREATED",
+            note: `Lead created via ${source}`,
+          },
+        },
+
+        ...(selectedAgent
+          ? {
+              assignmentHistory: {
+                create: {
+                  agentId: selectedAgent.id,
+                  assignedBy: "SYSTEM",
+                  reason: "AUTO",
+                },
+              },
+            }
+          : {}),
+      },
+    });
   });
+
+  console.log("[LEAD AUTO-ASSIGNMENT]", {
+    leadId: lead.id,
+    assignedAgentId: lead.assignedAgentId,
+  });
+
+  return lead;
 }
 
 export async function updateLeadStatus(id, newStatus) {

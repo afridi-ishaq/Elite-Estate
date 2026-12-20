@@ -75,6 +75,12 @@ model Agent {
   experience Int?
   listings   Int?
 
+  city        String?
+  isAvailable Boolean @default(true)
+
+  assignedLeads Lead[]           @relation("LeadAssignedAgent")
+  assignments   LeadAssignment[]
+
   properties Property[]
   followUps  FollowUp[]
 
@@ -105,6 +111,11 @@ enum LeadTemperature {
   COLD
 }
 
+enum LeadAssignmentReason {
+  AUTO
+  MANUAL
+}
+
 model Lead {
   id String @id @default(cuid())
 
@@ -123,6 +134,11 @@ model Lead {
   source LeadSource @default(WEBSITE)
   status LeadStatus @default(NEW)
 
+  assignedAgentId String?
+  assignedAgent   Agent?  @relation("LeadAssignedAgent", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+
+  assignmentHistory LeadAssignment[]
+
   aiScore           Int?
   aiTemperature     LeadTemperature?
   aiSummary         String?
@@ -138,6 +154,8 @@ model Lead {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([assignedAgentId])
 }
 
 model LeadActivity {
@@ -154,6 +172,24 @@ model LeadActivity {
   createdAt DateTime @default(now())
 
   @@index([leadId, createdAt])
+}
+
+model LeadAssignment {
+  id String @id @default(cuid())
+
+  leadId  String
+  agentId String?
+
+  assignedBy String?
+  reason     LeadAssignmentReason
+
+  lead  Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  agent Agent? @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
+  @@index([agentId, createdAt])
 }
 
 model Settings {

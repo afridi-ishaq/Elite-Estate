@@ -34,6 +34,13 @@ const AGENT_FIELDS = [
   { name: "title", label: "Job Title", type: "text", placeholder: "Senior Property Consultant", icon: BriefcaseBusiness },
   { name: "experience", label: "Experience (Years)", type: "number", min: "0", inputMode: "numeric", icon: CalendarDays },
   { name: "listings", label: "Listings Count", type: "number", min: "0", inputMode: "numeric", icon: Building2 },
+  {
+  name: "city",
+  label: "Operating City",
+  type: "text",
+  placeholder: "e.g. Islamabad, Lahore, Peshawar",
+  icon: MapPin,
+},
   { name: "image", label: "Profile Image URL", type: "url", placeholder: "https://...", span: "full", icon: Image },
   { name: "bio", label: "Professional Biography", type: "textarea", rows: 5, span: "full", icon: FileText },
 ];
@@ -60,12 +67,13 @@ function FormSection({ icon: Icon, title, description, children }) {
 export default function EditAgentForm({ agent }) {
   const router = useRouter();
 
-  const [form, setForm] = useState(() =>
-    AGENT_FIELDS.reduce((acc, field) => {
-      acc[field.name] = agent?.[field.name] ?? "";
-      return acc;
-    }, {})
-  );
+  const [form, setForm] = useState(() => ({
+  ...AGENT_FIELDS.reduce((acc, field) => {
+    acc[field.name] = agent?.[field.name] ?? "";
+    return acc;
+  }, {}),
+  isAvailable: agent?.isAvailable ?? true,
+}));
 
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -158,7 +166,7 @@ export default function EditAgentForm({ agent }) {
             </h1>
 
             <p className="mt-2 text-sm text-slate-500">
-              Update professional information and manage this agent's portfolio.
+              Update professional information and manage this agent&apos;s portfolio.
             </p>
           </div>
 
@@ -260,6 +268,30 @@ export default function EditAgentForm({ agent }) {
                   );
                 })}
               </div>
+              <div className="mt-6 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
+  <div>
+    <p className="text-sm font-semibold text-slate-800">
+      Available for Lead Assignment
+    </p>
+    <p className="mt-1 text-xs text-slate-500">
+      Allow this agent to receive automatically assigned leads.
+    </p>
+  </div>
+
+  <input
+    type="checkbox"
+    name="isAvailable"
+    checked={form.isAvailable}
+    onChange={(e) =>
+      setForm((prev) => ({
+        ...prev,
+        isAvailable: e.target.checked,
+      }))
+    }
+    disabled={loading || deleting}
+    className="h-5 w-5 cursor-pointer accent-[#0F4C5C]"
+  />
+</div>
             </FormSection>
 
           </div>
@@ -333,9 +365,8 @@ export default function EditAgentForm({ agent }) {
                 </h3>
 
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                  This agent doesn't have any assigned properties yet.
-                  Open a property's edit page and choose this agent under
-                  Assigned Agent.
+                  This agent doesn&apos;t have any assigned properties yet.
+                  Open a property&apos;s edit page and choose this agent under
                 </p>
               </div>
             ) : (
