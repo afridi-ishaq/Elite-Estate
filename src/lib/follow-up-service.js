@@ -51,14 +51,24 @@ export async function createFollowUp({
       agentId: agentId || null,
     },
     include: {
-      agent: {
-        select: {
-          id: true,
-          name: true,
-          phone: true,
-        },
-      },
+  lead: {
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      city: true,
+      budget: true,
+      propertyType: true,
     },
+  },
+  agent: {
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+    },
+  },
+},
   });
 }
 

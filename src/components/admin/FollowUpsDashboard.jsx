@@ -21,6 +21,7 @@ import {
   LoaderCircle,
   MessageCircle,
   Phone,
+  Plus,
   Search,
   UserRound,
   X,
@@ -305,6 +306,12 @@ function groupFor(item, todayStart, todayEnd) {
 /* Main component                                                     */
 /* ------------------------------------------------------------------ */
 
+function getLocalDateTimeValue() {
+  const date = new Date();
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
+}
+
 export default function FollowUpsDashboard({ initialFollowUps }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -325,6 +332,23 @@ export default function FollowUpsDashboard({ initialFollowUps }) {
   const [followUps, setFollowUps] = useState(initialFollowUps);
   const [pendingIds, setPendingIds] = useState(() => new Set());
   const [error, setError] = useState("");
+
+    const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createLoading, setCreateLoading] = useState(false);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+  const [formOptions, setFormOptions] = useState({
+    leads: [],
+    agents: [],
+  });
+
+  const [createForm, setCreateForm] = useState({
+    leadId: "",
+    agentId: "",
+    activityType: "Client Call",
+    title: "",
+    dueAt: getLocalDateTimeValue(),
+    notes: "",
+  });
 
   const { todayStart, todayEnd } = useTodayBounds();
   const { toasts, push: pushToast, dismiss } = useToasts();
@@ -577,6 +601,86 @@ setFollowUps((current) =>
     return pendingIds.length > 0 && pendingIds.every((id) => selected.has(id));
   })();
 
+    async function openCreateModal() {
+    setShowCreateModal(true);
+    setOptionsLoading(true);
+
+    try {
+      const response = await fetch("/api/follow-ups/options");
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not load leads and agents.");
+      }
+
+      setFormOptions({
+        leads: data.leads || [],
+        agents: data.agents || [],
+      });
+    } catch (err) {
+      pushToast(err.message || "Could not load form options.", "error");
+    } finally {
+      setOptionsLoading(false);
+    }
+  }
+
+  async function handleCreateFollowUp(event) {
+    event.preventDefault();
+
+    if (createLoading) return;
+
+    setCreateLoading(true);
+
+    try {
+      const activityTitle = createForm.title.trim()
+        ? `${createForm.activityType} — ${createForm.title.trim()}`
+        : createForm.activityType;
+
+      const response = await fetch("/api/follow-ups", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          leadId: createForm.leadId,
+          agentId: createForm.agentId,
+          title: activityTitle,
+          dueAt: new Date(createForm.dueAt).toISOString(),
+          notes: createForm.notes,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not create follow-up.");
+      }
+
+      setFollowUps((current) =>
+        [...current, data].sort(
+          (a, b) => new Date(a.dueAt) - new Date(b.dueAt)
+        )
+      );
+
+      setShowCreateModal(false);
+
+      setCreateForm({
+        leadId: "",
+        agentId: "",
+        activityType: "Client Call",
+        title: "",
+        dueAt: getLocalDateTimeValue(),
+        notes: "",
+      });
+
+      pushToast("Follow-up created successfully.");
+    } catch (err) {
+      pushToast(err.message || "Failed to create follow-up.", "error");
+    } finally {
+      setCreateLoading(false);
+    }
+  }
+
   /* Render */
   return (
     <main className="min-h-screen bg-slate-100/70">
@@ -602,6 +706,14 @@ setFollowUps((current) =>
             Keep every lead warm. See what is due, who owns it, and whether the
             WhatsApp reminder went out.
           </p>
+          <button
+  type="button"
+  onClick={openCreateModal}
+  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#0F4C5C] shadow-lg transition hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+>
+  <Plus size={18} />
+  Create follow-up
+</button>
         </div>
       </header>
 
@@ -1124,6 +1236,249 @@ setFollowUps((current) =>
           )}
         </section>
       </div>
+            {showCreateModal && (
+        <div
+          className="fixed inset-0 z-50 top-17 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !createLoading) {
+              setShowCreateModal(false);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-follow-up-title"
+            className="my-auto w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+              <div>
+                <h2
+                  id="create-follow-up-title"
+                  className="text-xl font-semibold text-slate-900"
+                >
+                  Create follow-up
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Schedule an activity and assign it to an agent.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={createLoading}
+                onClick={() => setShowCreateModal(false)}
+                aria-label="Close modal"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateFollowUp} className="space-y-5 p-6">
+              <div>
+                <label
+                  htmlFor="followup-lead"
+                  className="mb-2 block text-sm font-medium text-slate-700"
+                >
+                  Select lead <span className="text-red-500">*</span>
+                </label>
+
+                <select
+                  id="followup-lead"
+                  required
+                  value={createForm.leadId}
+                  disabled={optionsLoading || createLoading}
+                  onChange={(event) =>
+                    setCreateForm((current) => ({
+                      ...current,
+                      leadId: event.target.value,
+                    }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0F4C5C] focus:ring-4 focus:ring-teal-100 disabled:bg-slate-50"
+                >
+                  <option value="">
+                    {optionsLoading ? "Loading leads..." : "Choose a lead"}
+                  </option>
+
+                  {formOptions.leads.map((lead) => (
+                    <option key={lead.id} value={lead.id}>
+                      {lead.name} — {lead.phone || "No phone"}
+                    </option>
+                  ))}
+                </select>
+
+                {!optionsLoading && formOptions.leads.length === 0 && (
+                  <p className="mt-2 text-xs text-red-600">
+                    No leads available. Add a lead before scheduling a follow-up.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="followup-agent"
+                    className="mb-2 block text-sm font-medium text-slate-700"
+                  >
+                    Assign agent
+                  </label>
+
+                  <select
+                    id="followup-agent"
+                    value={createForm.agentId}
+                    disabled={optionsLoading || createLoading}
+                    onChange={(event) =>
+                      setCreateForm((current) => ({
+                        ...current,
+                        agentId: event.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0F4C5C] focus:ring-4 focus:ring-teal-100 disabled:bg-slate-50"
+                  >
+                    <option value="">Unassigned</option>
+                    {formOptions.agents.map((agent) => (
+                      <option key={agent.id} value={agent.id}>
+                        {agent.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="followup-type"
+                    className="mb-2 block text-sm font-medium text-slate-700"
+                  >
+                    Activity type
+                  </label>
+
+                  <select
+                    id="followup-type"
+                    value={createForm.activityType}
+                    disabled={createLoading}
+                    onChange={(event) =>
+                      setCreateForm((current) => ({
+                        ...current,
+                        activityType: event.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0F4C5C] focus:ring-4 focus:ring-teal-100"
+                  >
+                    <option>Client Call</option>
+                    <option>Property Visit</option>
+                    <option>WhatsApp Follow-up</option>
+                    <option>Price Negotiation</option>
+                    <option>Document Collection</option>
+                    <option>Client Meeting</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="followup-title"
+                  className="mb-2 block text-sm font-medium text-slate-700"
+                >
+                  Activity details
+                </label>
+
+                <input
+                  id="followup-title"
+                  type="text"
+                  maxLength={120}
+                  value={createForm.title}
+                  disabled={createLoading}
+                  onChange={(event) =>
+                    setCreateForm((current) => ({
+                      ...current,
+                      title: event.target.value,
+                    }))
+                  }
+                  placeholder="e.g. Discuss the villa's price"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-[#0F4C5C] focus:ring-4 focus:ring-teal-100"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="followup-due"
+                  className="mb-2 block text-sm font-medium text-slate-700"
+                >
+                  Date and time <span className="text-red-500">*</span>
+                </label>
+
+                <input
+                  id="followup-due"
+                  type="datetime-local"
+                  required
+                  value={createForm.dueAt}
+                  disabled={createLoading}
+                  onChange={(event) =>
+                    setCreateForm((current) => ({
+                      ...current,
+                      dueAt: event.target.value,
+                    }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-[#0F4C5C] focus:ring-4 focus:ring-teal-100"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="followup-notes"
+                  className="mb-2 block text-sm font-medium text-slate-700"
+                >
+                  Notes
+                </label>
+
+                <textarea
+                  id="followup-notes"
+                  rows={3}
+                  maxLength={2000}
+                  value={createForm.notes}
+                  disabled={createLoading}
+                  onChange={(event) =>
+                    setCreateForm((current) => ({
+                      ...current,
+                      notes: event.target.value,
+                    }))
+                  }
+                  placeholder="Add relevant details for the assigned agent..."
+                  className="w-full resize-y rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-[#0F4C5C] focus:ring-4 focus:ring-teal-100"
+                />
+              </div>
+
+              <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  disabled={createLoading}
+                  onClick={() => setShowCreateModal(false)}
+                  className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={
+                    createLoading ||
+                    optionsLoading ||
+                    formOptions.leads.length === 0
+                  }
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F4C5C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0b3844] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {createLoading && (
+                    <LoaderCircle size={16} className="animate-spin" />
+                  )}
+                  {createLoading ? "Creating..." : "Create follow-up"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
 
       <ToastViewport toasts={toasts} onDismiss={dismiss} />
     </main>
