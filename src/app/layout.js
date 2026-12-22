@@ -4,6 +4,7 @@ import Providers from "./providers";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
+import FloatingAIAssistant from "@/components/FloatingAIAssistant";
 
 
 export const metadata = {
@@ -24,7 +25,10 @@ export default function RootLayout({
           <Navbar />
           
           {children}
-          <Footer />
+
+<FloatingAIAssistant />
+
+<Footer />
         </Providers>
       </body>
     </html>
