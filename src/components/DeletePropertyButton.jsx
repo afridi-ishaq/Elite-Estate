@@ -17,26 +17,7 @@ export default function DeletePropertyButton({ action }) {
           });
         }
       }}
-      className="
-        inline-flex
-        items-center
-        justify-center
-        gap-2
-        bg-red-600
-        hover:bg-red-700
-        active:bg-red-800
-        disabled:opacity-50
-        disabled:cursor-not-allowed
-        text-white
-        text-sm
-        font-medium
-        px-3.5
-        py-2
-        rounded-lg
-        transition-colors
-        duration-150
-        shadow-sm
-      "
+      className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-red-300 bg-red-100 px-4 py-2.5 text-sm font-medium text-red-700 shadow-sm transition-colors hover:border-red-600 hover:bg-red-600 hover:text-white active:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
     >
       {pending ? (
         <>
