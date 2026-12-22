@@ -8,7 +8,7 @@ import { SOURCE_LABELS, STATUS_LABELS } from "@/lib/lead-constants";
 import AnalyzeButton from "@/components/AnalyzeButton";
 import FollowUpManager from "@/components/FollowUpManager";
 import { getAgents } from "@/lib/agent-service";
-
+import LeadAssignmentManager from "@/components/admin/LeadAssignmentManager";
 import {
   User,
   Mail,
@@ -179,6 +179,18 @@ export default async function LeadDetailsPage({ params }) {
                       />
                     </div>
                   </section>
+                                    {/* Lead assignment */}
+                  <LeadAssignmentManager
+                    leadId={lead.id}
+                    currentAgent={lead.assignedAgent}
+                    assignmentHistory={lead.assignmentHistory}
+                    agents={agents.map((agent) => ({
+                      id: agent.id,
+                      name: agent.name,
+                      phone: agent.phone,
+                      isAvailable: agent.isAvailable,
+                    }))}
+                  />
 
                   {/* Property requirements */}
                   <section>

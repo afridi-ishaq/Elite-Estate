@@ -12,6 +12,15 @@ const ACTIVE_LEAD_STATUSES = [
 export async function getLeads() {
   return await prisma.lead.findMany({
     orderBy: { createdAt: "desc" },
+    include: {
+      assignedAgent: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+        },
+      },
+    },
   });
 }
 
@@ -21,6 +30,27 @@ export async function getLeadById(id) {
   return await prisma.lead.findUnique({
     where: { id },
     include: {
+      assignedAgent: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          email: true,
+          city: true,
+        },
+      },
+      assignmentHistory: {
+        orderBy: { createdAt: "desc" },
+        include: {
+          agent: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+            },
+          },
+        },
+      },
       activities: {
         orderBy: { createdAt: "desc" },
       },

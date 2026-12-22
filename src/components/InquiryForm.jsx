@@ -73,7 +73,7 @@ export default function InquiryForm() {
       </h3>
 
       <p className="text-gray-500 text-sm mb-6">
-        Tell us what you're looking for and our team will help you.
+        Tell us what you&apos;re looking for and our team will help you.
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-4">

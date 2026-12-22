@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -21,18 +22,10 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
 
-  // Close mobile menu on route change
-  useEffect(() => {
-    setIsOpen(false);
-  }, [pathname]);
-
   // Lock body scroll when mobile menu is active
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
+    document.body.style.overflow = isOpen ? "hidden" : "unset";
+
     return () => {
       document.body.style.overflow = "unset";
     };
@@ -50,17 +43,18 @@ export default function Navbar() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled
           ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100 py-1"
           : "bg-white/80 backdrop-blur-md border-b border-gray-200/50 py-2"
-        }`}
+      }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="h-10 md:h-16 flex items-center justify-between gap-4">
-
           {/* Brand Logo */}
           <Link
             href="/"
+            onClick={() => setIsOpen(false)}
             className="text-2xl font-bold tracking-tight text-[#0F4C5C] flex items-center gap-2.5 transition-opacity hover:opacity-90"
           >
             <span className="w-10 h-10 rounded-xl bg-[#0F4C5C] text-white flex items-center justify-center font-serif text-xl shadow-md">
@@ -75,15 +69,17 @@ export default function Navbar() {
           <nav className="hidden md:flex items-center gap-1 lg:gap-2">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
+
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`px-4 py-2 text-base font-medium rounded-full transition-all duration-200 ${isActive
+                  className={`px-4 py-2 text-base font-medium rounded-full transition-all duration-200 ${
+                    isActive
                       ? "text-[#0F4C5C] bg-[#0F4C5C]/10 font-semibold"
                       : "text-gray-600 hover:text-[#0F4C5C] hover:bg-gray-100/60"
-                    }`}
+                  }`}
                 >
                   {link.label}
                 </Link>
@@ -124,7 +120,11 @@ export default function Navbar() {
             aria-label={isOpen ? "Close menu" : "Open navigation menu"}
             className="md:hidden p-2.5 rounded-xl text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[#0F4C5C]/20 transition-colors"
           >
-            {isOpen ? <HiX className="w-6 h-6" /> : <HiOutlineMenuAlt3 className="w-6 h-6" />}
+            {isOpen ? (
+              <HiX className="w-6 h-6" />
+            ) : (
+              <HiOutlineMenuAlt3 className="w-6 h-6" />
+            )}
           </button>
         </div>
       </div>
@@ -135,15 +135,18 @@ export default function Navbar() {
           <nav className="flex flex-col gap-1">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
+
               return (
                 <Link
                   key={link.href}
                   href={link.href}
+                  onClick={() => setIsOpen(false)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`px-4 py-3 rounded-xl text-base font-medium transition-colors ${isActive
+                  className={`px-4 py-3 rounded-xl text-base font-medium transition-colors ${
+                    isActive
                       ? "text-[#0F4C5C] bg-[#0F4C5C]/10 font-semibold"
                       : "text-gray-700 hover:bg-gray-50"
-                    }`}
+                  }`}
                 >
                   {link.label}
                 </Link>
@@ -165,6 +168,7 @@ export default function Navbar() {
 
             <Link
               href="/sell"
+              onClick={() => setIsOpen(false)}
               className="w-full text-center border border-[#0F4C5C] text-[#0F4C5C] font-medium py-3 rounded-xl hover:bg-[#0F4C5C] hover:text-white transition-colors"
             >
               Sell Property
@@ -172,6 +176,7 @@ export default function Navbar() {
 
             <Link
               href="/contact"
+              onClick={() => setIsOpen(false)}
               className="w-full text-center bg-[#0F4C5C] text-white font-medium py-3 rounded-xl shadow-sm hover:bg-[#0c3d4a] transition-colors"
             >
               Book Consultation

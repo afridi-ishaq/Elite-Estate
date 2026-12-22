@@ -1,4 +1,5 @@
-﻿"use client";
+﻿
+"use client";
 
 import {
   BarChart,
@@ -13,74 +14,119 @@ import {
 
 const COLORS = {
   Website: "#0F4C5C",
-  "Facebook Ads": "#4F46E5",
-  "Google Ads": "#0284C7",
-  WhatsApp: "#059669",
-  Referral: "#C89B3C",
-  Manual: "#64748B",
+  "Facebook Ads": "#C89B3C",
+  "Google Ads": "#8B9A9B",
+  WhatsApp: "#52796F",
+  Referral: "#B49A72",
+  Manual: "#A8A29E",
 };
 
 function SourceTooltip({ active, payload }) {
-  if (active && payload && payload.length) {
+  if (active && payload?.length) {
     const d = payload[0].payload;
+
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-950/95 px-3.5 py-2.5 text-white shadow-2xl">
-        <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+      <div className="rounded-xl border border-[#E8E1D5] bg-white px-4 py-3 shadow-lg">
+        <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
           {d.name}
         </p>
-        <p className="text-xs font-medium text-slate-200">
-          Leads: <span className="ml-0.5 font-semibold text-white">{d.value}</span>
+
+        <p className="text-sm font-semibold text-[#0F4C5C]">
+          Leads:{" "}
+          <span className="text-[#C89B3C] tabular-nums">
+            {d.value}
+          </span>
         </p>
       </div>
     );
   }
+
   return null;
 }
 
 export default function LeadSourceChart({ data = [] }) {
   if (!data.length || data.every((d) => d.value === 0)) {
     return (
-      <div className="flex min-h-[160px] w-full items-center justify-center text-center">
-        <p className="text-sm font-medium text-slate-400">No leads yet</p>
+      <div className="flex min-h-[180px] w-full items-center justify-center rounded-xl bg-[#FAF9F6] text-center">
+        <div>
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#0F4C5C]/10">
+            <span className="text-lg text-[#0F4C5C]">—</span>
+          </div>
+
+          <p className="text-sm font-semibold text-[#0F4C5C]">
+            No lead activity yet
+          </p>
+
+          <p className="mt-1 text-xs text-slate-500">
+            Lead sources will appear here.
+          </p>
+        </div>
       </div>
     );
   }
 
-  // About 44px per source so bars never get cramped
-  const height = Math.max(200, data.length * 44 + 30);
+  const height = Math.max(210, data.length * 48 + 35);
 
   return (
-    <div className="w-full min-w-0" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={data}
-          layout="vertical"
-          margin={{ top: 5, right: 24, left: 0, bottom: 0 }}
-        >
-          <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-          <XAxis
-            type="number"
-            allowDecimals={false}
-            axisLine={false}
-            tickLine={false}
-            tick={{ fill: "#94a3b8", fontSize: 11 }}
-          />
-          <YAxis
-            type="category"
-            dataKey="name"
-            width={84}
-            axisLine={false}
-            tickLine={false}
-            tick={{ fill: "#475569", fontSize: 12, fontWeight: 500 }}
-          />
-          <Tooltip content={<SourceTooltip />} cursor={{ fill: "#f8fafc" }} />
-          <Bar dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={26}>
-            {data.map((entry) => (
-              <Cell key={entry.name} fill={COLORS[entry.name] || "#0F4C5C"} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+    <div className="w-full min-w-0">
+      <div
+        className="w-full rounded-xl bg-[#FAF9F6]/70 p-3 sm:p-4"
+        style={{ height }}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={data}
+            layout="vertical"
+            margin={{ top: 8, right: 24, left: 0, bottom: 5 }}
+          >
+            <CartesianGrid
+              strokeDasharray="3 5"
+              horizontal={false}
+              stroke="#E8E1D5"
+            />
+
+            <XAxis
+              type="number"
+              allowDecimals={false}
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#94A3B8", fontSize: 11 }}
+            />
+
+            <YAxis
+              type="category"
+              dataKey="name"
+              width={90}
+              axisLine={false}
+              tickLine={false}
+              tick={{
+                fill: "#475569",
+                fontSize: 12,
+                fontWeight: 500,
+              }}
+            />
+
+            <Tooltip
+              content={<SourceTooltip />}
+              cursor={{ fill: "#F1EDE5", opacity: 0.6 }}
+            />
+
+            <Bar
+              dataKey="value"
+              radius={[0, 7, 7, 0]}
+              maxBarSize={27}
+              animationDuration={700}
+            >
+              {data.map((entry) => (
+                <Cell
+                  key={entry.name}
+                  fill={COLORS[entry.name] || "#0F4C5C"}
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }
